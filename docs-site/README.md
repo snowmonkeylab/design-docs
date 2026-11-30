@@ -4,13 +4,15 @@ A [Starlight](https://starlight.astro.build) site built from the repo's `groundi
 
 ## How it works
 
-`npm run build` runs `scripts/sync-grounding.mjs` first. That script copies `grounding/` into `src/content/docs/` (git-ignored) and:
+The site reads `grounding/` directly (no copy step):
 
-- turns each folder's `README.md` into that folder's landing page
-- takes the page title from the first `# Heading` (or the file name), so grounding files need no frontmatter
-- rewrites relative `.md` links to site URLs and copies images and other files as they are
+- `src/content.config.ts` loads the markdown files. Each folder's `README.md` becomes that folder's landing page, and the title comes from frontmatter, else the first `# Heading`, else the file name.
+- `src/grounding-plugin.mjs` removes that first heading (Starlight renders the title) and rewrites relative `.md` links to site URLs, so the files still read correctly on GitHub.
+- `astro.config.mjs` builds the sidebar: one collapsible group per top-level folder in `grounding/`, so a new design folder appears automatically.
 
-The sidebar has one collapsible group per top-level folder in `grounding/`, so a new design folder appears automatically. ` ```mermaid ` code blocks render as diagrams, and search is built in.
+` ```mermaid ` code blocks render as diagrams, search is built in, and `starlight-links-validator` fails the build on broken links.
+
+Only markdown files are loaded; images and other files in `grounding/` are not served.
 
 ## Local preview
 
