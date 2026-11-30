@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.astro/
+# Generated from ../grounding by scripts/sync-grounding.mjs
+src/content/docs/
