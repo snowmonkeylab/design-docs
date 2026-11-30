@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import starlightThemeBlack from 'starlight-theme-black';
 import mermaid from 'astro-mermaid';
 import { slug as slugify } from 'github-slugger';
 import { satteri } from '@astrojs/markdown-satteri';
@@ -14,31 +15,65 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const groundingDir = path.resolve(root, process.env.GROUNDING_DIR ?? '../grounding');
 const base = process.env.BASE_PATH || '/';
 
-// One sidebar group per top-level design folder in grounding/. Adding a new
-// folder adds a new group.
+// Sidebar built from grounding/: one collapsible group per top-level folder, with
+// explicit page lists (a folder's README first, then its pages, then subfolders).
+// Adding a new folder or file adds it automatically.
 function buildSidebar() {
   if (!fs.existsSync(groundingDir)) return [];
-  const entries = fs.readdirSync(groundingDir, { withFileTypes: true }).filter((e) => !e.name.startsWith('.'));
   const mdFile = /\.mdx?$/;
+  const isIndex = (n) => /^(readme|index)\.mdx?$/i.test(n);
+  const visible = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !/^[._]/.test(e.name));
 
   const titleOf = (file) => {
     const raw = fs.readFileSync(file, 'utf8');
     return raw.match(/^title:\s*"?(.+?)"?\s*$/m)?.[1] ?? raw.match(/^#\s+(.+?)\s*#*\s*$/m)?.[1];
   };
+  const slugFor = (rel) =>
+    rel
+      .replace(mdFile, '')
+      .split('/')
+      .map((s, i, all) => (i === all.length - 1 && /^(readme|index)$/i.test(s) ? '' : slugify(s)))
+      .filter(Boolean)
+      .join('/');
 
-  const rootPages = entries
-    .filter((e) => e.isFile() && mdFile.test(e.name) && !/^(readme|index)\./i.test(e.name))
-    .map((e) => slugify(e.name.replace(mdFile, '')));
+  const pageItem = (rel) => {
+    const file = path.join(groundingDir, rel);
+    return {
+      slug: slugFor(rel),
+      label: titleOf(file) ?? path.basename(rel).replace(mdFile, '').replace(/[-_]+/g, ' '),
+    };
+  };
 
-  const groups = entries
+  const itemsFor = (relDir) => {
+    const entries = visible(path.join(groundingDir, relDir));
+    const files = entries
+      .filter((e) => e.isFile() && mdFile.test(e.name))
+      .sort((a, b) => Number(isIndex(b.name)) - Number(isIndex(a.name)) || a.name.localeCompare(b.name));
+    const dirs = entries.filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+    return [
+      ...files.map((e) => pageItem(path.posix.join(relDir, e.name))),
+      ...dirs.map((e) => ({
+        label: e.name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        collapsed: true,
+        items: itemsFor(path.posix.join(relDir, e.name)),
+      })),
+    ];
+  };
+
+  const top = visible(groundingDir);
+  const rootPages = top
+    .filter((e) => e.isFile() && mdFile.test(e.name) && !isIndex(e.name))
+    .map((e) => pageItem(e.name));
+  const groups = top
     .filter((e) => e.isDirectory())
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((e) => {
-      const index = fs
-        .readdirSync(path.join(groundingDir, e.name))
-        .find((f) => /^(readme|index)\.mdx?$/i.test(f));
-      const label = (index && titleOf(path.join(groundingDir, e.name, index))) ?? e.name.replace(/[-_]+/g, ' ');
-      return { label, collapsed: true, items: [{ autogenerate: { directory: slugify(e.name) } }] };
+      const index = visible(path.join(groundingDir, e.name)).find((f) => isIndex(f.name));
+      const label =
+        (index && titleOf(path.join(groundingDir, e.name, index.name))) ??
+        e.name.replace(/[-_]+/g, ' ');
+      return { label, collapsed: true, items: itemsFor(e.name) };
     });
 
   return [...rootPages, ...groups];
@@ -60,6 +95,11 @@ export default defineConfig({
     starlight({
       title: process.env.SITE_TITLE || 'Design Docs',
       sidebar: buildSidebar(),
+      plugins: [
+        // Shadcn-style theme. Its "Open in ChatGPT/Claude" page actions are off: they
+        // send page URLs to external services, which internal docs shouldn't do.
+        starlightThemeBlack({ docs: { showMarkdownActions: false } }),
+      ],
     }),
   ],
 });

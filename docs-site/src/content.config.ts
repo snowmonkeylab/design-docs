@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
+import { ExtendDocsSchema } from 'starlight-theme-black/schema';
 import { slug as slugify } from 'github-slugger';
 
 // Reads the repo's grounding/ folder directly: no copy step, and the files need
@@ -51,5 +52,5 @@ const groundingLoader = () => {
 };
 
 export const collections = {
-  docs: defineCollection({ loader: groundingLoader(), schema: docsSchema() }),
+  docs: defineCollection({ loader: groundingLoader(), schema: docsSchema({ extend: ExtendDocsSchema }) }),
 };

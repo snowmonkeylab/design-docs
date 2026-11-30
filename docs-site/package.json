@@ -12,7 +12,8 @@
     "astro": "^7.4.13",
     "astro-mermaid": "^2.2.1",
     "github-slugger": "^2.0.0",
-    "mermaid": "^12.4.0"
+    "mermaid": "^12.4.0",
+    "starlight-theme-black": "^0.7.2"
   },
   "private": true,
   "type": "module"
