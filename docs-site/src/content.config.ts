@@ -33,8 +33,9 @@ const groundingLoader = () => {
     pattern: '**/[^_.]*.{md,mdx}',
     generateId: ({ entry }) => {
       const parts = entry.replace(MD_EXT, '').split('/');
-      if (/^(readme|index)$/i.test(parts[parts.length - 1])) parts[parts.length - 1] = 'index';
-      return parts.map((s) => slugify(s)).join('/');
+      // A folder's README is that folder's page; the root README is the home page.
+      if (/^(readme|index)$/i.test(parts[parts.length - 1])) parts.pop();
+      return parts.length ? parts.map((s) => slugify(s)).join('/') : 'index';
     },
   });
   return {
