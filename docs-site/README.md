@@ -10,7 +10,7 @@ The site reads `grounding/` directly (no copy step):
 - `src/grounding-plugin.mjs` removes that first heading (Starlight renders the title) and rewrites relative `.md` links to site URLs, so the files still read correctly on GitHub.
 - `astro.config.mjs` builds the sidebar: one collapsible group per top-level folder in `grounding/`, so a new design folder appears automatically.
 
-` ```mermaid ` code blocks render as diagrams, search is built in, and `starlight-links-validator` fails the build on broken links.
+` ```mermaid ` code blocks render as diagrams, search is built in.
 
 Only markdown files are loaded; images and other files in `grounding/` are not served.
 

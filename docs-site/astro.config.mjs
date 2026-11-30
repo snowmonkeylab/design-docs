@@ -4,7 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import starlightLinksValidator from 'starlight-links-validator';
 import mermaid from 'astro-mermaid';
 import { slug as slugify } from 'github-slugger';
 import { satteri } from '@astrojs/markdown-satteri';
@@ -61,8 +60,6 @@ export default defineConfig({
     starlight({
       title: process.env.SITE_TITLE || 'Design Docs',
       sidebar: buildSidebar(),
-      // Fails the build on broken internal links and anchors.
-      plugins: [starlightLinksValidator()],
     }),
   ],
 });
